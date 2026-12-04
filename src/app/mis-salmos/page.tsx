@@ -104,12 +104,6 @@ async function MisSalmosContent() {
       />
 
       <main className="max-w-3xl mx-auto p-4 sm:p-6 md:p-10 pb-28 md:pb-12 space-y-6">
-        {/* Perfil activo + cambio rápido de sesión */}
-        <AccountQuickCard
-          currentUser={currentUser}
-          completedCount={myCompletedCount}
-        />
-
         {/* Progreso Global del Grupo */}
         <section className="rounded-2xl bg-neutral-900 border border-neutral-800 p-5">
           <div className="flex items-center justify-between mb-2.5">

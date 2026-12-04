@@ -55,6 +55,101 @@ export async function logoutAction() {
   revalidatePath('/');
 }
 
+export async function updateProfileSettingsAction(input: {
+  name: string;
+  avatarColor: string;
+  currentPin?: string;
+  newPin?: string;
+  removePin?: boolean;
+}) {
+  const currentMember = await getCurrentMember();
+  if (!currentMember) {
+    return { error: 'Debes iniciar sesión para editar tu perfil.' };
+  }
+
+  const cleanName = input.name.trim();
+  if (cleanName.length < 2 || cleanName.length > 30) {
+    return { error: 'El nombre debe tener entre 2 y 30 caracteres.' };
+  }
+
+  const cleanColor = /^#[0-9A-Fa-f]{6}$/.test(input.avatarColor)
+    ? input.avatarColor
+    : currentMember.avatar_color;
+
+  // Verificar que otro integrante activo no tenga exactamente el mismo nombre
+  const { data: duplicateMember } = await supabaseAdmin
+    .from('members')
+    .select('id')
+    .eq('is_active', true)
+    .neq('id', currentMember.id)
+    .ilike('name', cleanName)
+    .maybeSingle();
+
+  if (duplicateMember) {
+    return { error: 'Ya existe otro integrante con ese nombre.' };
+  }
+
+  const { data: memberRecord, error: fetchError } = await supabaseAdmin
+    .from('members')
+    .select('pin_hash')
+    .eq('id', currentMember.id)
+    .single();
+
+  if (fetchError || !memberRecord) {
+    return { error: 'No se pudo verificar tu cuenta.' };
+  }
+
+  const updates: {
+    name: string;
+    avatar_color: string;
+    pin_hash?: string | null;
+  } = {
+    name: cleanName,
+    avatar_color: cleanColor,
+  };
+
+  const wantsPinChange = Boolean(input.newPin && input.newPin.trim().length > 0);
+  const wantsPinRemoval = Boolean(input.removePin);
+
+  if (wantsPinChange || wantsPinRemoval) {
+    if (memberRecord.pin_hash) {
+      const providedCurrent = (input.currentPin || '').trim();
+      if (!/^\d{4}$/.test(providedCurrent)) {
+        return { error: 'Ingresa tu código actual de 4 dígitos para modificarlo.' };
+      }
+      if (!verifyPin(providedCurrent, memberRecord.pin_hash)) {
+        return { error: 'El código actual es incorrecto.' };
+      }
+    }
+
+    if (wantsPinRemoval) {
+      updates.pin_hash = null;
+    } else if (wantsPinChange) {
+      const cleanNewPin = input.newPin!.trim();
+      if (!/^\d{4}$/.test(cleanNewPin)) {
+        return { error: 'El nuevo código debe ser exactamente de 4 números.' };
+      }
+      updates.pin_hash = hashPin(cleanNewPin);
+    }
+  }
+
+  const { error: updateError } = await supabaseAdmin
+    .from('members')
+    .update(updates)
+    .eq('id', currentMember.id);
+
+  if (updateError) {
+    return { error: 'No se pudieron guardar los cambios.' };
+  }
+
+  revalidatePath('/', 'layout');
+  revalidatePath('/');
+  revalidatePath('/turnos');
+  revalidatePath('/mis-salmos');
+
+  return { success: true };
+}
+
 export async function publishReflectionAction(
   assignmentId: string,
   content: string,
@@ -101,6 +196,7 @@ export async function publishReflectionAction(
     .eq('id', assignmentId);
 
   revalidatePath('/');
+  revalidatePath('/turnos');
   revalidatePath('/mis-salmos');
   return { success: true };
 }

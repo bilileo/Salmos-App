@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { DailyAssignmentView, Member, Verse } from '@/types/devotional';
 import { BIBLE_VERSIONS, BibleVersion } from '@/lib/bible';
 import {
+  applyThemeToDocument,
+  getUserPreferences,
+  saveUserPreferences,
+} from '@/lib/preferences';
+import {
   addCommentAction,
   publishReflectionAction,
   toggleReactionAction,
@@ -62,6 +67,7 @@ export default function SalmoSplitView({
   const psalmSectionRef = useRef<HTMLElement | null>(null);
   const reflectionSectionRef = useRef<HTMLElement | null>(null);
   const isTurningRef = useRef(false);
+  const prevDefaultVersionRef = useRef<BibleVersion | null>(null);
 
   const gestureRef = useRef<{
     startX: number;
@@ -88,6 +94,42 @@ export default function SalmoSplitView({
       resetScrollToTop();
     });
   };
+
+  // Aplica y sincroniza tema, tamaño de letra y versión favorita desde Configuración
+  useEffect(() => {
+    const initialPrefs = getUserPreferences();
+    applyThemeToDocument(initialPrefs.theme);
+    setFontIdx(initialPrefs.fontIdx);
+    prevDefaultVersionRef.current = initialPrefs.defaultVersion;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (!urlParams.has('version') && initialPrefs.defaultVersion !== version) {
+      router.replace(
+        `/?date=${assignment.assigned_date}&version=${initialPrefs.defaultVersion}`
+      );
+    }
+
+    const handlePrefsChanged = () => {
+      const updated = getUserPreferences();
+      applyThemeToDocument(updated.theme);
+      setFontIdx(updated.fontIdx);
+
+      if (
+        prevDefaultVersionRef.current !== updated.defaultVersion &&
+        updated.defaultVersion !== version
+      ) {
+        prevDefaultVersionRef.current = updated.defaultVersion;
+        router.replace(
+          `/?date=${assignment.assigned_date}&version=${updated.defaultVersion}`
+        );
+      } else {
+        prevDefaultVersionRef.current = updated.defaultVersion;
+      }
+    };
+
+    window.addEventListener('salmos-prefs-changed', handlePrefsChanged);
+    return () => window.removeEventListener('salmos-prefs-changed', handlePrefsChanged);
+  }, [assignment.assigned_date, version, router]);
 
   useEffect(() => {
     resetScrollToTop();
@@ -153,6 +195,14 @@ export default function SalmoSplitView({
     if (prevDate) router.prefetch(`/?date=${prevDate}&version=${version}`);
     if (nextDate) router.prefetch(`/?date=${nextDate}&version=${version}`);
   }, [prevDate, nextDate, version, router]);
+
+  const handleFontChange = (delta: number) => {
+    setFontIdx((prev) => {
+      const next = Math.max(0, Math.min(FONT_SIZES.length - 1, prev + delta));
+      saveUserPreferences({ fontIdx: next });
+      return next;
+    });
+  };
 
   const updatePeekIndicators = (dragX: number) => {
     const threshold = 85;
@@ -506,7 +556,7 @@ export default function SalmoSplitView({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => setFontIdx((i) => Math.max(0, i - 1))}
+                    onClick={() => handleFontChange(-1)}
                     disabled={fontIdx === 0}
                     className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 text-xs font-bold text-neutral-300 disabled:opacity-30 cursor-pointer"
                   >
@@ -514,7 +564,7 @@ export default function SalmoSplitView({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFontIdx((i) => Math.min(FONT_SIZES.length - 1, i + 1))}
+                    onClick={() => handleFontChange(1)}
                     disabled={fontIdx === FONT_SIZES.length - 1}
                     className="w-8 h-8 rounded-lg bg-neutral-900 border border-neutral-800 text-xs font-bold text-neutral-300 disabled:opacity-30 cursor-pointer"
                   >

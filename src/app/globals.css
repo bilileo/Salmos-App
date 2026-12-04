@@ -1,2 +1,142 @@
 @import "tailwindcss";
 
+/* Temas de lectura configurables por usuario */
+
+/* MODO CLARO */
+html[data-theme="light"] body,
+html[data-theme="light"] .bg-neutral-950 {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .bg-neutral-950\/95 {
+  background-color: rgba(248, 250, 252, 0.95) !important;
+}
+
+html[data-theme="light"] .bg-neutral-900 {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-neutral-900\/30,
+html[data-theme="light"] .bg-neutral-900\/40,
+html[data-theme="light"] .bg-neutral-900\/50,
+html[data-theme="light"] .bg-neutral-900\/60,
+html[data-theme="light"] .bg-neutral-900\/70 {
+  background-color: #f1f5f9 !important;
+}
+
+html[data-theme="light"] .bg-neutral-800 {
+  background-color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .border-neutral-800,
+html[data-theme="light"] .border-neutral-800\/80,
+html[data-theme="light"] .border-neutral-800\/60 {
+  border-color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .border-neutral-900 {
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .border-neutral-700 {
+  border-color: #cbd5e1 !important;
+}
+
+html[data-theme="light"] .text-white {
+  color: #09090b !important;
+}
+
+html[data-theme="light"] .text-neutral-100 {
+  color: #18181b !important;
+}
+
+html[data-theme="light"] .text-neutral-200 {
+  color: #27272a !important;
+}
+
+html[data-theme="light"] .text-neutral-300 {
+  color: #3f3f46 !important;
+}
+
+html[data-theme="light"] .text-neutral-400 {
+  color: #52525b !important;
+}
+
+html[data-theme="light"] .text-neutral-500 {
+  color: #71717a !important;
+}
+
+html[data-theme="light"] .text-emerald-400,
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400\/90 {
+  color: #059669 !important;
+}
+
+html[data-theme="light"] .text-emerald-200 {
+  color: #065f46 !important;
+}
+
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-400 {
+  color: #b45309 !important;
+}
+
+html[data-theme="light"] .text-red-300,
+html[data-theme="light"] .text-red-400 {
+  color: #dc2626 !important;
+}
+
+html[data-theme="light"] .ring-offset-neutral-900,
+html[data-theme="light"] .ring-offset-neutral-950 {
+  --tw-ring-offset-color: #ffffff !important;
+}
+
+html[data-theme="light"] .active\:bg-neutral-900:active {
+  background-color: #e2e8f0 !important;
+}
+
+/* MODO NOCHE CÁLIDA */
+html[data-theme="warm"] body,
+html[data-theme="warm"] .bg-neutral-950 {
+  background-color: #141210 !important;
+}
+
+html[data-theme="warm"] .bg-neutral-950\/95 {
+  background-color: rgba(20, 18, 16, 0.95) !important;
+}
+
+html[data-theme="warm"] .bg-neutral-900 {
+  background-color: #1f1b17 !important;
+}
+
+html[data-theme="warm"] .bg-neutral-900\/40,
+html[data-theme="warm"] .bg-neutral-900\/70 {
+  background-color: rgba(31, 27, 23, 0.65) !important;
+}
+
+html[data-theme="warm"] .border-neutral-800 {
+  border-color: #302922 !important;
+}
+
+html[data-theme="warm"] .text-neutral-200 {
+  color: #ede6dc !important;
+}
+
+/* MODO NEGRO OLED */
+html[data-theme="oled"] body,
+html[data-theme="oled"] .bg-neutral-950 {
+  background-color: #000000 !important;
+}
+
+html[data-theme="oled"] .bg-neutral-950\/95 {
+  background-color: rgba(0, 0, 0, 0.96) !important;
+}
+
+html[data-theme="oled"] .bg-neutral-900 {
+  background-color: #0b0b0c !important;
+}
+
+html[data-theme="oled"] .border-neutral-800 {
+  border-color: #1f1f23 !important;
+}
