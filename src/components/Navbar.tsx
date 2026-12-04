@@ -73,7 +73,7 @@ export default function Navbar({
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
             <span>
-              Salmos<span className="text-neutral-500 font-normal">Diarios</span>
+              Salmos<span className="text-neutral-500 font-normal">LGC</span>
             </span>
           </Link>
 
