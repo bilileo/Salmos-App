@@ -18,6 +18,7 @@ interface Props {
   prevDate: string | null;
   nextDate: string | null;
   dateLabel: string;
+  verseRangeLabel?: string | null;
 }
 
 const EMOJIS = ['🙏', '❤️', '🔥'];
@@ -37,6 +38,7 @@ export default function SalmoSplitView({
   prevDate,
   nextDate,
   dateLabel,
+  verseRangeLabel,
 }: Props) {
   const router = useRouter();
   const isMyTurn = currentUser?.id === assignment.member.id;
@@ -407,8 +409,11 @@ export default function SalmoSplitView({
                   : 'text-neutral-400'
               }`}
             >
-              <span>Salmo {assignment.psalm_number}</span>
-              <span className="text-[10px] font-mono opacity-60">{version}</span>
+              <span className="truncate">
+                Salmo {assignment.psalm_number}
+                {verseRangeLabel ? ` (${verseRangeLabel})` : ''}
+              </span>
+              <span className="text-[10px] font-mono opacity-60 shrink-0">{version}</span>
             </button>
 
             <button
@@ -518,8 +523,13 @@ export default function SalmoSplitView({
                 </div>
               </div>
 
-              <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight mb-1">
-                Salmo {assignment.psalm_number}
+              <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight mb-1 flex flex-wrap items-baseline gap-2.5">
+                <span>Salmo {assignment.psalm_number}</span>
+                {verseRangeLabel && (
+                  <span className="text-sm font-mono font-semibold px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    {verseRangeLabel}
+                  </span>
+                )}
               </h1>
 
               <p className="text-xs text-neutral-400 mb-6">
@@ -625,7 +635,10 @@ export default function SalmoSplitView({
                       onClick={() => setShowQuickPsalm((prev) => !prev)}
                       className="w-full min-h-11 px-4 py-3 text-xs font-semibold text-emerald-400 flex items-center justify-between cursor-pointer"
                     >
-                      <span>📖 Consultar Salmo {assignment.psalm_number} mientras escribes</span>
+                      <span>
+                        📖 Consultar Salmo {assignment.psalm_number}
+                        {verseRangeLabel ? ` (${verseRangeLabel})` : ''} mientras escribes
+                      </span>
                       <span>{showQuickPsalm ? 'Ocultar ▲' : 'Ver ▼'}</span>
                     </button>
 
@@ -653,6 +666,7 @@ export default function SalmoSplitView({
                   <div>
                     <label className="block text-xs text-neutral-400 mb-1.5">
                       Tu reflexión sobre el Salmo {assignment.psalm_number}
+                      {verseRangeLabel ? ` (${verseRangeLabel})` : ''}
                     </label>
                     <textarea
                       rows={8}

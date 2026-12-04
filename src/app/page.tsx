@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase';
 import { getCurrentMember } from '@/lib/auth';
 import {
   formatDateLabelEs,
-  getPsalmNumberForDate,
+  getCycleSlotInfo,
   getPsalmVerses,
   getTodayLocalDate,
   parseBibleVersion,
@@ -42,9 +42,8 @@ async function DailyDevotionalContent({
   const today = getTodayLocalDate();
   const targetDate = params.date || today;
   const version = parseBibleVersion(params.version);
-  const expectedPsalm = getPsalmNumberForDate(targetDate);
+  const slotInfo = getCycleSlotInfo(targetDate);
 
-  // Ejecuta TODAS las consultas independientes en una sola ronda paralela
   const [
     currentUser,
     { data: membersRaw },
@@ -55,7 +54,7 @@ async function DailyDevotionalContent({
     getCurrentMember(),
     supabaseAdmin
       .from('members')
-      .select('id, name, avatar_color, pin_hash')
+      .select('id, name, avatar_color, pin_hash, turn_order')
       .eq('is_active', true)
       .order('turn_order'),
     supabaseAdmin
@@ -69,40 +68,47 @@ async function DailyDevotionalContent({
       .lte('assigned_date', today)
       .order('assigned_date', { ascending: false })
       .limit(45),
-    getPsalmVerses(expectedPsalm, version),
+    getPsalmVerses(slotInfo.psalm_number, version, slotInfo.verseRange),
   ]);
 
   let assignmentRaw = existingAssignment;
 
-  // Solo si es un día nuevo que aún no existe en la tabla, genera el turno
-  if (!assignmentRaw) {
-    const { data: createdId, error: rpcError } = await supabaseAdmin.rpc(
-      'get_or_create_daily_assignment',
-      { p_date: targetDate }
-    );
+  if (!assignmentRaw && membersRaw && membersRaw.length > 0) {
+    const startMs = Date.UTC(2026, 10, 16);
+    const [y, m, d] = targetDate.split('-').map(Number);
+    const targetMs = Date.UTC(y, m - 1, d);
+    const daysElapsed = Math.round((targetMs - startMs) / 86_400_000);
+    const totalMembers = membersRaw.length;
+    const memberIndex =
+      ((daysElapsed % totalMembers) + totalMembers) % totalMembers;
+    const assignedMember = membersRaw[memberIndex];
 
-    if (rpcError || !createdId) {
+    const { data: upsertedRecord, error: upsertError } = await supabaseAdmin
+      .from('assignments')
+      .upsert(
+        {
+          assigned_date: targetDate,
+          psalm_number: slotInfo.psalm_number,
+          member_id: assignedMember.id,
+          cycle_number: slotInfo.cycleNumber,
+          status: 'pending',
+        },
+        { onConflict: 'assigned_date' }
+      )
+      .select(ASSIGNMENT_SELECT)
+      .single();
+
+    if (upsertError || !upsertedRecord) {
       return (
         <div className="min-h-screen bg-neutral-950 text-neutral-100 flex items-center justify-center p-6">
-          <div className="max-w-lg w-full rounded-2xl bg-neutral-900 border border-red-500/40 p-6 space-y-2">
-            <h2 className="text-lg font-bold text-red-400">
-              No se pudo cargar el devocional
-            </h2>
-            <p className="text-sm text-neutral-300">
-              {rpcError?.message || 'Error al generar la asignación del día.'}
-            </p>
-          </div>
+          <p className="text-sm text-red-400">
+            {upsertError?.message || 'No se pudo cargar la asignación.'}
+          </p>
         </div>
       );
     }
 
-    const { data: createdRecord } = await supabaseAdmin
-      .from('assignments')
-      .select(ASSIGNMENT_SELECT)
-      .eq('id', createdId)
-      .single();
-
-    assignmentRaw = createdRecord;
+    assignmentRaw = upsertedRecord;
   }
 
   if (!assignmentRaw) {
@@ -158,9 +164,9 @@ async function DailyDevotionalContent({
   };
 
   const verses =
-    assignment.psalm_number === expectedPsalm
+    assignment.psalm_number === slotInfo.psalm_number
       ? prefetchedVerses
-      : await getPsalmVerses(assignment.psalm_number, version);
+      : await getPsalmVerses(assignment.psalm_number, version, slotInfo.verseRange);
 
   const dayOptions: DayOption[] = (historyRaw || []).map((r: any) => ({
     assigned_date: r.assigned_date,
@@ -174,10 +180,7 @@ async function DailyDevotionalContent({
       ? shiftDate(assignment.assigned_date, -1)
       : null;
 
-  const nextDate =
-    assignment.assigned_date < today
-      ? shiftDate(assignment.assigned_date, 1)
-      : null;
+  const nextDate = shiftDate(assignment.assigned_date, 1);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -196,6 +199,7 @@ async function DailyDevotionalContent({
           prevDate={prevDate}
           nextDate={nextDate}
           dateLabel={formatDateLabelEs(assignment.assigned_date, today)}
+          verseRangeLabel={slotInfo.verseRange?.label ?? null}
         />
       </main>
     </div>
