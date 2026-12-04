@@ -8,6 +8,14 @@ import TurnosCalendarView, {
   TurnoMember,
 } from '@/components/TurnosCalendarView';
 
+export const instant = false;
+
+const PSALM_119_PARTS: Record<number, string> = {
+  1: 'Parte 1/3 • vv. 1–56',
+  2: 'Parte 2/3 • vv. 57–112',
+  3: 'Parte 3/3 • vv. 113–176',
+};
+
 function getTodayDateString(): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Tijuana',
@@ -21,6 +29,14 @@ function addDaysUTC(dateStr: string, daysToAdd: number): string {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + daysToAdd, 12, 0, 0));
   return dt.toISOString().slice(0, 10);
+}
+
+function daysBetweenUTC(startStr: string, endStr: string): number {
+  const [sy, sm, sd] = startStr.split('-').map(Number);
+  const [ey, em, ed] = endStr.split('-').map(Number);
+  const startMs = Date.UTC(sy, sm - 1, sd, 12, 0, 0);
+  const endMs = Date.UTC(ey, em - 1, ed, 12, 0, 0);
+  return Math.round((endMs - startMs) / 86_400_000);
 }
 
 function formatNavLabel(dateStr: string, todayStr: string): string {
@@ -51,7 +67,6 @@ function TurnosSkeleton() {
 }
 
 async function TurnosContent() {
-  // Leer cookies primero para marcar la ejecución dinámica antes de usar new Date()
   const currentUser = await getCurrentMember();
   const todayStr = getTodayDateString();
 
@@ -73,19 +88,26 @@ async function TurnosContent() {
     supabaseAdmin.from('reflections').select('assignment_id').limit(2000),
   ]);
 
-  const allMembers = ([...(membersRaw ?? [])] as (Member & {
+  const rawMemberList = (membersRaw ?? []) as (Member & {
     rotation_order?: number | null;
-  })[]).sort((a, b) => {
-    if (
-      typeof a.rotation_order === 'number' &&
-      typeof b.rotation_order === 'number'
-    ) {
-      return a.rotation_order - b.rotation_order;
+    order_index?: number | null;
+    turn_order?: number | null;
+    position?: number | null;
+  })[];
+
+  // Ordenar por columna numérica si existe en la tabla members
+  const sortedMembers = [...rawMemberList].sort((a, b) => {
+    const orderA =
+      a.rotation_order ?? a.order_index ?? a.turn_order ?? a.position ?? null;
+    const orderB =
+      b.rotation_order ?? b.order_index ?? b.turn_order ?? b.position ?? null;
+    if (typeof orderA === 'number' && typeof orderB === 'number') {
+      return orderA - orderB;
     }
     return 0;
   });
 
-  const turnoMembers: TurnoMember[] = allMembers.map((m) => ({
+  const turnoMembers: TurnoMember[] = sortedMembers.map((m) => ({
     id: m.id,
     name: m.name,
     avatar_color: m.avatar_color,
@@ -105,15 +127,52 @@ async function TurnosContent() {
   const fullAssignments: TurnoItem[] = [];
 
   if (turnoMembers.length > 0) {
+    const cycleLen = turnoMembers.length;
     const firstDb = dbRows[0];
     const startDate = firstDb?.assigned_date || '2026-11-16';
     const startPsalm = firstDb?.psalm_number ?? 1;
-    const anchorIdx = firstDb
-      ? Math.max(
-          0,
-          turnoMembers.findIndex((m) => m.id === firstDb.member_id)
-        )
-      : 0;
+
+    // Reconstruir el orden exacto de los N lugares del ciclo a partir de los turnos reales en BD
+    const slotVotes = Array.from(
+      { length: cycleLen },
+      () => new Map<string, number>()
+    );
+
+    for (const row of dbRows) {
+      if (!memberById.has(row.member_id)) continue;
+      const diff = daysBetweenUTC(startDate, row.assigned_date);
+      const slot = ((diff % cycleLen) + cycleLen) % cycleLen;
+      const counts = slotVotes[slot];
+      counts.set(row.member_id, (counts.get(row.member_id) ?? 0) + 1);
+    }
+
+    const usedMemberIds = new Set<string>();
+    const slotToMember: (TurnoMember | null)[] = Array(cycleLen).fill(null);
+
+    for (let slot = 0; slot < cycleLen; slot++) {
+      let bestId: string | null = null;
+      let bestCount = 0;
+      for (const [memberId, count] of slotVotes[slot].entries()) {
+        if (!usedMemberIds.has(memberId) && count > bestCount) {
+          bestId = memberId;
+          bestCount = count;
+        }
+      }
+      if (bestId && memberById.has(bestId)) {
+        slotToMember[slot] = memberById.get(bestId)!;
+        usedMemberIds.add(bestId);
+      }
+    }
+
+    // Completar cualquier posición que aún no tenga registro en BD
+    const remainingMembers = turnoMembers.filter((m) => !usedMemberIds.has(m.id));
+    let remIdx = 0;
+    for (let slot = 0; slot < cycleLen; slot++) {
+      if (!slotToMember[slot]) {
+        slotToMember[slot] =
+          remainingMembers[remIdx++] ?? turnoMembers[slot % cycleLen];
+      }
+    }
 
     let currentPsalm = startPsalm;
     let psalm119Part = 1;
@@ -122,8 +181,17 @@ async function TurnosContent() {
     while (currentPsalm <= 150 && dayOffset < 400) {
       const dateStr = addDaysUTC(startDate, dayOffset);
       const existing = dbByDate.get(dateStr);
-      const projectedMember =
-        turnoMembers[(anchorIdx + dayOffset) % turnoMembers.length];
+      const slot = ((dayOffset % cycleLen) + cycleLen) % cycleLen;
+      const projectedMember = slotToMember[slot]!;
+
+      const activePsalm = existing ? existing.psalm_number : currentPsalm;
+      if (existing && existing.psalm_number !== currentPsalm) {
+        currentPsalm = existing.psalm_number;
+        psalm119Part = 1;
+      }
+
+      const partLabel =
+        activePsalm === 119 ? PSALM_119_PARTS[psalm119Part] : undefined;
 
       if (existing) {
         const assignedMember =
@@ -137,13 +205,9 @@ async function TurnosContent() {
           hasReflection:
             completedAssignmentIds.has(existing.id) ||
             existing.status === 'completed',
+          partLabel,
           member: assignedMember,
         });
-
-        if (existing.psalm_number !== currentPsalm) {
-          currentPsalm = existing.psalm_number;
-          psalm119Part = 1;
-        }
       } else {
         fullAssignments.push({
           id: `projected-${dateStr}`,
@@ -151,6 +215,7 @@ async function TurnosContent() {
           assigned_date: dateStr,
           status: 'pending',
           hasReflection: false,
+          partLabel,
           member: projectedMember,
         });
       }
@@ -166,6 +231,18 @@ async function TurnosContent() {
     }
   }
 
+  // Reordenar los botones de filtro siguiendo el orden real del ciclo
+  const orderedFilterMembers =
+    fullAssignments.length > 0
+      ? Array.from(
+          new Map(
+            fullAssignments
+              .slice(0, turnoMembers.length)
+              .map((a) => [a.member.id, a.member])
+          ).values()
+        )
+      : turnoMembers;
+
   const dayOptions: DayOption[] = fullAssignments
     .filter((a) => a.assigned_date >= addDaysUTC(todayStr, -1))
     .map((a) => ({
@@ -179,14 +256,14 @@ async function TurnosContent() {
     <>
       <Navbar
         currentUser={currentUser}
-        members={allMembers}
+        members={sortedMembers}
         dayOptions={dayOptions}
         selectedDate={todayStr}
       />
 
       <TurnosCalendarView
         assignments={fullAssignments}
-        members={turnoMembers}
+        members={orderedFilterMembers}
         currentUserId={currentUser?.id ?? null}
         todayStr={todayStr}
       />

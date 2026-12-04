@@ -9,6 +9,7 @@ export interface TurnoItem {
   assigned_date: string; // YYYY-MM-DD
   status: string;
   hasReflection: boolean;
+  partLabel?: string;
   member: {
     id: string;
     name: string;
@@ -110,7 +111,6 @@ export default function TurnosCalendarView({
     [safeAssignments]
   );
 
-  // Mapa rápido por fecha YYYY-MM-DD
   const byDate = useMemo(() => {
     const map = new Map<string, TurnoItem>();
     for (const item of normalizedAssignments) {
@@ -287,7 +287,7 @@ export default function TurnosCalendarView({
         <section className="rounded-2xl bg-neutral-900 border border-neutral-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
-              Aqui están todos los turnos asignados a los integrantes del grupo
+              Salmo 1 al {stats.lastPsalm}
             </p>
             <h1 className="text-xl sm:text-2xl font-bold text-white mt-0.5">
               Rol de turnos
@@ -657,6 +657,12 @@ export default function TurnosCalendarView({
                         Salmo {selectedTurn.psalm_number}
                       </h3>
 
+                      {selectedTurn.partLabel && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          {selectedTurn.partLabel}
+                        </span>
+                      )}
+
                       {selectedTurn.assigned_date === resolvedToday && (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500 text-neutral-950">
                           HOY
@@ -746,10 +752,15 @@ export default function TurnosCalendarView({
                           }`}
                         >
                           <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="text-base font-bold text-white">
                                 Salmo {item.psalm_number}
                               </span>
+                              {item.partLabel && (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                  {item.partLabel}
+                                </span>
+                              )}
                               {isToday && (
                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500 text-neutral-950">
                                   HOY
@@ -759,6 +770,7 @@ export default function TurnosCalendarView({
                             <p className="text-xs text-neutral-400 capitalize mt-0.5">
                               {formatShortSpanishDate(item.assigned_date)} •{' '}
                               {item.assigned_date}
+                              {item.partLabel ? ' • Salmo Largo Dividido' : ''}
                             </p>
                           </div>
 
