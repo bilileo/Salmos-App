@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { supabaseAdmin } from '@/lib/supabase';
 import { getCurrentMember } from '@/lib/auth';
 import { Member } from '@/types/devotional';
@@ -37,7 +38,20 @@ function formatNavLabel(dateStr: string, todayStr: string): string {
   }).format(dt);
 }
 
-export default async function TurnosPage() {
+function TurnosSkeleton() {
+  return (
+    <div className="min-h-screen bg-neutral-950">
+      <div className="h-14 md:h-16 border-b border-neutral-800 bg-neutral-950" />
+      <div className="max-w-3xl mx-auto px-3 sm:px-6 py-6 space-y-4 animate-pulse">
+        <div className="h-24 rounded-2xl bg-neutral-900 border border-neutral-800" />
+        <div className="h-96 rounded-2xl bg-neutral-900 border border-neutral-800" />
+      </div>
+    </div>
+  );
+}
+
+async function TurnosContent() {
+  // Leer cookies primero para marcar la ejecución dinámica antes de usar new Date()
   const currentUser = await getCurrentMember();
   const todayStr = getTodayDateString();
 
@@ -59,7 +73,6 @@ export default async function TurnosPage() {
     supabaseAdmin.from('reflections').select('assignment_id').limit(2000),
   ]);
 
-  // Ordenar integrantes respetando rotation_order si existe en la tabla
   const allMembers = ([...(membersRaw ?? [])] as (Member & {
     rotation_order?: number | null;
   })[]).sort((a, b) => {
@@ -83,15 +96,12 @@ export default async function TurnosPage() {
     (reflectionsRaw ?? []).map((r) => r.assignment_id)
   );
 
-  // Indexar los registros ya existentes en Supabase por fecha YYYY-MM-DD
   const dbRows = (assignmentsRaw ?? []).map((a) => ({
     ...a,
     assigned_date: String(a.assigned_date ?? '').trim().slice(0, 10),
   }));
 
   const dbByDate = new Map(dbRows.map((a) => [a.assigned_date, a]));
-
-  // Construir el rol completo hasta el Salmo 150 (incluyendo la división de 3 días del Salmo 119)
   const fullAssignments: TurnoItem[] = [];
 
   if (turnoMembers.length > 0) {
@@ -130,7 +140,6 @@ export default async function TurnosPage() {
           member: assignedMember,
         });
 
-        // Sincronizar secuencia si en BD hay un salto manual
         if (existing.psalm_number !== currentPsalm) {
           currentPsalm = existing.psalm_number;
           psalm119Part = 1;
@@ -157,7 +166,6 @@ export default async function TurnosPage() {
     }
   }
 
-  // Opciones para el selector rápido del Navbar
   const dayOptions: DayOption[] = fullAssignments
     .filter((a) => a.assigned_date >= addDaysUTC(todayStr, -1))
     .map((a) => ({
@@ -183,5 +191,13 @@ export default async function TurnosPage() {
         todayStr={todayStr}
       />
     </>
+  );
+}
+
+export default function TurnosPage() {
+  return (
+    <Suspense fallback={<TurnosSkeleton />}>
+      <TurnosContent />
+    </Suspense>
   );
 }
