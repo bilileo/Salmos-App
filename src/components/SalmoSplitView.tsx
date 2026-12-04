@@ -52,13 +52,44 @@ export default function SalmoSplitView({
   const [commentText, setCommentText] = useState('');
   const [isPending, startTransition] = useTransition();
 
-  // Estado para gesto táctil tipo libro
+  const psalmSectionRef = useRef<HTMLElement | null>(null);
+  const reflectionSectionRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number; ignore: boolean } | null>(null);
   const [swipeHint, setSwipeHint] = useState<'prev' | 'next' | null>(null);
 
   const showEditor = isMyTurn && (!assignment.reflection || isEditing);
 
-  // Precarga el día anterior y el siguiente en segundo plano para transición instantánea
+  const resetScrollToTop = () => {
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    psalmSectionRef.current?.scrollTo({ top: 0 });
+    reflectionSectionRef.current?.scrollTo({ top: 0 });
+  };
+
+  const switchMobileTab = (tab: 'psalm' | 'reflection') => {
+    setMobileTab(tab);
+    requestAnimationFrame(() => {
+      resetScrollToTop();
+    });
+  };
+
+  // Garantiza que al cambiar de pestaña en móvil siempre inicie desde arriba
+  useEffect(() => {
+    resetScrollToTop();
+  }, [mobileTab]);
+
+  // Reinicia vista y scroll al deslizar hacia otro día
+  useEffect(() => {
+    setMobileTab('psalm');
+    setIsEditing(false);
+    setShowQuickPsalm(false);
+    setDraft(assignment.reflection?.content ?? '');
+    setPrayer(assignment.reflection?.prayer_request ?? '');
+    resetScrollToTop();
+  }, [assignment.id, assignment.reflection?.content, assignment.reflection?.prayer_request]);
+
+  // Precarga páginas adyacentes para deslizamiento instantáneo
   useEffect(() => {
     if (prevDate) router.prefetch(`/?date=${prevDate}&version=${version}`);
     if (nextDate) router.prefetch(`/?date=${nextDate}&version=${version}`);
@@ -116,7 +147,6 @@ export default function SalmoSplitView({
     touchStartRef.current = null;
     setSwipeHint(null);
 
-    // Gesto horizontal claro (> 75px y dominante sobre desplazamiento vertical)
     if (Math.abs(deltaX) > 75 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
       if (deltaX > 0 && prevDate) {
         goToDate(prevDate);
@@ -131,7 +161,7 @@ export default function SalmoSplitView({
       setDraft(
         (prev) => `${prev}${prev.endsWith(' ') || prev === '' ? '' : ' '}(v. ${v.verse}) `
       );
-      setMobileTab('reflection');
+      switchMobileTab('reflection');
       return;
     }
 
@@ -153,6 +183,7 @@ export default function SalmoSplitView({
     if (res?.success) {
       setIsEditing(false);
       setShowQuickPsalm(false);
+      resetScrollToTop();
     } else if (res?.error) {
       alert(res.error);
     }
@@ -185,57 +216,60 @@ export default function SalmoSplitView({
     >
       {/* Indicador visual flotante al deslizar como libro */}
       {swipeHint && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-emerald-500 text-neutral-950 text-xs font-bold shadow-lg pointer-events-none">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-emerald-500 text-neutral-950 text-xs font-bold shadow-lg pointer-events-none">
           {swipeHint === 'prev' ? '← Página anterior' : 'Página siguiente →'}
         </div>
       )}
 
-      {/* BARRA DE PESTAÑAS MÓVIL */}
-      <div className="lg:hidden sticky top-16 z-30 grid grid-cols-2 border-b border-neutral-800 bg-neutral-950 px-2 pt-1.5 gap-1.5">
-        <button
-          type="button"
-          onClick={() => setMobileTab('psalm')}
-          className={`min-h-11 py-2.5 rounded-t-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
-            mobileTab === 'psalm'
-              ? 'bg-neutral-900 text-emerald-400 border-t border-x border-neutral-800'
-              : 'text-neutral-400'
-          }`}
-        >
-          <span>Salmo {assignment.psalm_number}</span>
-          <span className="text-[10px] font-mono opacity-60">{version}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMobileTab('reflection')}
-          className={`min-h-11 py-2.5 rounded-t-xl text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
-            mobileTab === 'reflection'
-              ? 'bg-neutral-900 text-emerald-400 border-t border-x border-neutral-800'
-              : 'text-neutral-400'
-          }`}
-        >
-          <span className="truncate max-w-[120px]">
-            {isMyTurn ? 'Tu Reflexión' : assignment.member.name}
-          </span>
-          <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              assignment.reflection
-                ? 'bg-emerald-400'
-                : isMyTurn
-                ? 'bg-amber-400 animate-pulse'
-                : 'bg-neutral-600'
+      {/* SELECTOR SEGMENTADO MÓVIL (SALMO / REFLEXIÓN) */}
+      <div className="lg:hidden sticky top-14 z-30 bg-neutral-950/95 backdrop-blur-sm border-b border-neutral-800 px-3 py-2">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-neutral-900 border border-neutral-800 gap-1">
+          <button
+            type="button"
+            onClick={() => switchMobileTab('psalm')}
+            className={`min-h-10 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              mobileTab === 'psalm'
+                ? 'bg-neutral-800 text-emerald-400 shadow-sm'
+                : 'text-neutral-400'
             }`}
-          />
-        </button>
+          >
+            <span>Salmo {assignment.psalm_number}</span>
+            <span className="text-[10px] font-mono opacity-60">{version}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchMobileTab('reflection')}
+            className={`min-h-10 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors ${
+              mobileTab === 'reflection'
+                ? 'bg-neutral-800 text-emerald-400 shadow-sm'
+                : 'text-neutral-400'
+            }`}
+          >
+            <span className="truncate max-w-[125px]">
+              {isMyTurn ? 'Tu Reflexión' : assignment.member.name}
+            </span>
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                assignment.reflection
+                  ? 'bg-emerald-400'
+                  : isMyTurn
+                  ? 'bg-amber-400 animate-pulse'
+                  : 'bg-neutral-600'
+              }`}
+            />
+          </button>
+        </div>
       </div>
 
       {/* LAYOUT 50 / 50 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[calc(100vh-7rem)] lg:min-h-[calc(100vh-4rem)]">
         {/* MITAD IZQUIERDA: VERSÍCULO / SALMO */}
         <section
+          ref={psalmSectionRef}
           className={`${
             mobileTab === 'psalm' ? 'block' : 'hidden'
-          } lg:block px-5 py-6 md:p-10 lg:border-r border-neutral-800 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto bg-neutral-950 pb-24 lg:pb-10`}
+          } lg:block px-5 py-6 md:p-10 lg:border-r border-neutral-800 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto bg-neutral-950 pb-32 lg:pb-10`}
         >
           <div className="max-w-xl mx-auto">
             {/* Barra superior de navegación tipo libro */}
@@ -345,20 +379,17 @@ export default function SalmoSplitView({
               ))}
             </div>
 
-            {/* Botón móvil para pasar a la reflexión */}
+            {/* Botón móvil al final de la lectura para subir directo a la reflexión */}
             <div className="mt-8 lg:hidden">
               <button
                 type="button"
-                onClick={() => {
-                  setMobileTab('reflection');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="w-full min-h-12 py-3.5 rounded-xl bg-neutral-900 border border-neutral-800 text-sm font-semibold text-emerald-400 flex items-center justify-center gap-2 cursor-pointer"
+                onClick={() => switchMobileTab('reflection')}
+                className="w-full min-h-12 py-3.5 px-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-sm font-semibold text-emerald-300 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>
                   {isMyTurn && !assignment.reflection
-                    ? 'Escribir mi reflexión →'
-                    : `Ir a la reflexión de ${assignment.member.name} →`}
+                    ? 'Escribir mi reflexión ↑'
+                    : `Ir a la reflexión de ${assignment.member.name} ↑`}
                 </span>
               </button>
             </div>
@@ -367,9 +398,10 @@ export default function SalmoSplitView({
 
         {/* MITAD DERECHA: REFLEXIÓN + REACCIONES + COMENTARIOS */}
         <section
+          ref={reflectionSectionRef}
           className={`${
             mobileTab === 'reflection' ? 'block' : 'hidden'
-          } lg:block px-5 py-6 md:p-10 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto bg-neutral-900/40 pb-24 lg:pb-10`}
+          } lg:block px-5 py-6 md:p-10 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto bg-neutral-900/40 pb-32 lg:pb-10`}
         >
           <div className="max-w-xl mx-auto space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-neutral-800">

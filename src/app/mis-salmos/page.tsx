@@ -9,6 +9,7 @@ import {
   getUpcomingTurnsForMember,
 } from '@/lib/bible';
 import Navbar, { DayOption } from '@/components/Navbar';
+import AccountQuickCard from '@/components/AccountQuickCard';
 import { Member } from '@/types/devotional';
 
 async function MisSalmosContent() {
@@ -75,7 +76,13 @@ async function MisSalmosContent() {
   }));
 
   const totalCompleted = totalCompletedCount || 0;
+  const cycleCompleted = totalCompleted % 150;
+  const progressPercent = Math.round((cycleCompleted / 150) * 100);
   const todayCompleted = todayRecord?.status === 'completed';
+
+  const myCompletedCount = (myPastAssignments || []).filter(
+    (item: any) => item.status === 'completed'
+  ).length;
 
   const upcomingTurns = currentUser
     ? getUpcomingTurnsForMember(
@@ -96,25 +103,41 @@ async function MisSalmosContent() {
         selectedDate={today}
       />
 
-      <main className="max-w-3xl mx-auto p-5 md:p-10 space-y-8">
-        <section className="rounded-2xl bg-neutral-900 border border-neutral-800 p-6">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="font-bold text-white">Progreso del Grupo (150 Salmos)</h2>
-            <span className="text-sm font-mono text-emerald-400">
-              {totalCompleted % 150} / 150
-            </span>
+      <main className="max-w-3xl mx-auto p-4 sm:p-6 md:p-10 pb-28 md:pb-12 space-y-6">
+        {/* Perfil activo + cambio rápido de sesión */}
+        <AccountQuickCard
+          currentUser={currentUser}
+          completedCount={myCompletedCount}
+        />
+
+        {/* Progreso Global del Grupo */}
+        <section className="rounded-2xl bg-neutral-900 border border-neutral-800 p-5">
+          <div className="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 className="text-sm font-bold text-white">Progreso del Grupo</h2>
+              <p className="text-xs text-neutral-400">Meta de los 150 Salmos</p>
+            </div>
+            <div className="text-right">
+              <span className="text-sm font-mono font-bold text-emerald-400">
+                {cycleCompleted} / 150
+              </span>
+              <p className="text-[11px] font-mono text-neutral-500">{progressPercent}%</p>
+            </div>
           </div>
           <div className="w-full h-2.5 bg-neutral-950 rounded-full overflow-hidden">
             <div
               className="h-full bg-emerald-500 transition-all"
-              style={{ width: `${((totalCompleted % 150) / 150) * 100}%` }}
+              style={{ width: `${(cycleCompleted / 150) * 100}%` }}
             />
           </div>
         </section>
 
+        {/* Próximos 2 salmos asignados al usuario */}
         {currentUser && upcomingTurns.length > 0 && (
           <section className="space-y-3">
-            <h2 className="text-lg font-bold text-white">Tus próximos 2 salmos</h2>
+            <h2 className="text-base font-bold text-white px-0.5">
+              Tus próximos 2 turnos
+            </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {upcomingTurns.map((turn, idx) => (
@@ -125,7 +148,7 @@ async function MisSalmosContent() {
                 >
                   <div>
                     <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-400">
-                      {idx === 0 ? 'Siguiente turno' : 'En 2 vueltas'} •{' '}
+                      {idx === 0 ? 'Siguiente' : 'En 2 vueltas'} •{' '}
                       {turn.days_until === 0
                         ? 'Hoy'
                         : turn.days_until === 1
@@ -136,11 +159,11 @@ async function MisSalmosContent() {
                       Salmo {turn.psalm_number}
                     </p>
                     <p className="text-xs text-neutral-400 capitalize mt-0.5">
-                      {turn.formatted_date} ({turn.assigned_date})
+                      {turn.formatted_date} • {turn.assigned_date}
                     </p>
                   </div>
 
-                  <span className="text-xs font-semibold text-emerald-400 px-3 py-1.5 rounded-xl bg-emerald-500/10">
+                  <span className="text-xs font-semibold text-emerald-400 px-3 py-2 rounded-xl bg-emerald-500/10">
                     Leer →
                   </span>
                 </Link>
@@ -149,49 +172,58 @@ async function MisSalmosContent() {
           </section>
         )}
 
-        <section className="space-y-4">
-          <h1 className="text-2xl font-bold text-white">
-            {currentUser ? `Salmos de ${currentUser.name}` : 'Identifícate para ver tus salmos'}
-          </h1>
+        {/* Historial personal */}
+        {currentUser && (
+          <section className="space-y-3">
+            <h2 className="text-base font-bold text-white px-0.5">
+              Historial de {currentUser.name}
+            </h2>
 
-          {currentUser && (myPastAssignments || []).length === 0 && (
-            <p className="text-sm text-neutral-400">
-              Aún no tienes salmos anteriores registrados.
-            </p>
-          )}
+            {(myPastAssignments || []).length === 0 && (
+              <div className="rounded-2xl border border-dashed border-neutral-800 p-6 text-center text-xs text-neutral-400">
+                Aún no tienes salmos anteriores registrados.
+              </div>
+            )}
 
-          <div className="space-y-3">
-            {(myPastAssignments || []).map((item: any) => {
-              const ref = Array.isArray(item.reflection) ? item.reflection[0] : item.reflection;
-              return (
-                <Link
-                  key={item.id}
-                  href={`/?date=${item.assigned_date}`}
-                  className="block rounded-xl bg-neutral-900/60 border border-neutral-800 p-4"
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-white">Salmo {item.psalm_number}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-neutral-500">{item.assigned_date}</span>
-                      <span
-                        className={`text-xs px-2 py-0.5 rounded-full ${
-                          item.status === 'completed'
-                            ? 'bg-emerald-500/10 text-emerald-400'
-                            : 'bg-amber-500/10 text-amber-400'
-                        }`}
-                      >
-                        {item.status === 'completed' ? 'Hecho' : 'Pendiente'}
-                      </span>
+            <div className="space-y-2.5">
+              {(myPastAssignments || []).map((item: any) => {
+                const ref = Array.isArray(item.reflection) ? item.reflection[0] : item.reflection;
+                return (
+                  <Link
+                    key={item.id}
+                    href={`/?date=${item.assigned_date}`}
+                    className="block rounded-2xl bg-neutral-900/70 border border-neutral-800 p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <span className="font-bold text-white">Salmo {item.psalm_number}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-neutral-500">{item.assigned_date}</span>
+                        <span
+                          className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
+                            item.status === 'completed'
+                              ? 'bg-emerald-500/10 text-emerald-400'
+                              : 'bg-amber-500/10 text-amber-400'
+                          }`}
+                        >
+                          {item.status === 'completed' ? 'Hecho' : 'Pendiente'}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                  {ref?.content && (
-                    <p className="text-sm text-neutral-400 line-clamp-2 mt-1">{ref.content}</p>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        </section>
+                    {ref?.content ? (
+                      <p className="text-sm text-neutral-400 line-clamp-2 leading-relaxed">
+                        {ref.content}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-neutral-500 italic">
+                        Toca para escribir tu reflexión de este día →
+                      </p>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );
