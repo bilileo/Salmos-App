@@ -35,6 +35,21 @@ const FONT_SIZES = [
 
 const TURN_STORAGE_KEY = 'salmos_page_turn_dir';
 
+function triggerPushEvent(payload: {
+  type: 'published' | 'comment' | 'reaction';
+  psalmNumber: number;
+  assignedDate: string;
+  targetMemberId?: string;
+  commentText?: string;
+  emoji?: string;
+}) {
+  fetch('/api/push/event', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
 export default function SalmoSplitView({
   assignment,
   verses,
@@ -387,10 +402,18 @@ export default function SalmoSplitView({
 
   const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
+    const isFirstPublish = !assignment.reflection;
     setSubmitting(true);
     const res = await publishReflectionAction(assignment.id, draft, prayer);
     setSubmitting(false);
     if (res?.success) {
+      if (isFirstPublish) {
+        triggerPushEvent({
+          type: 'published',
+          psalmNumber: assignment.psalm_number,
+          assignedDate: assignment.assigned_date,
+        });
+      }
       setIsEditing(false);
       setShowQuickPsalm(false);
       resetScrollToTop();
@@ -400,9 +423,24 @@ export default function SalmoSplitView({
   };
 
   const handleReaction = (reflectionId: string, emoji: string) => {
+    const alreadyReacted =
+      assignment.reflection?.reactions.some(
+        (r) => r.emoji === emoji && r.member_id === currentUser?.id
+      ) ?? false;
+
     startTransition(async () => {
       const res = await toggleReactionAction(reflectionId, emoji);
-      if (res?.error) alert(res.error);
+      if (res?.error) {
+        alert(res.error);
+      } else if (!alreadyReacted) {
+        triggerPushEvent({
+          type: 'reaction',
+          psalmNumber: assignment.psalm_number,
+          assignedDate: assignment.assigned_date,
+          targetMemberId: assignment.member.id,
+          emoji,
+        });
+      }
     });
   };
 
@@ -413,7 +451,17 @@ export default function SalmoSplitView({
     setCommentText('');
     startTransition(async () => {
       const res = await addCommentAction(assignment.reflection!.id, text);
-      if (res?.error) alert(res.error);
+      if (res?.error) {
+        alert(res.error);
+      } else {
+        triggerPushEvent({
+          type: 'comment',
+          psalmNumber: assignment.psalm_number,
+          assignedDate: assignment.assigned_date,
+          targetMemberId: assignment.member.id,
+          commentText: text,
+        });
+      }
     });
   };
 

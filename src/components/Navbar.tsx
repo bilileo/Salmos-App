@@ -7,6 +7,7 @@ import { Member } from '@/types/devotional';
 import { applyThemeToDocument, getUserPreferences } from '@/lib/preferences';
 import ProfileGate from './ProfileGate';
 import AccountSettingsModal from './AccountSettingsModal';
+import BrowserPushPrompt from './BrowserPushPrompt';
 
 export interface DayOption {
   assigned_date: string;
@@ -158,6 +159,9 @@ export default function Navbar({
           </div>
         </div>
       </header>
+
+      {/* BANNER Y POPUP NATIVO DE NOTIFICACIONES DEL NAVEGADOR */}
+      <BrowserPushPrompt currentUser={currentUser} />
 
       {/* BARRA DE NAVEGACIÓN INFERIOR EN CELULAR */}
       <nav
