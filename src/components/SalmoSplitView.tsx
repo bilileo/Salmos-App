@@ -734,7 +734,7 @@ export default function SalmoSplitView({
                       className="w-full min-h-11 px-4 py-3 text-xs font-semibold text-emerald-400 flex items-center justify-between cursor-pointer"
                     >
                       <span>
-                        📖 Consultar Salmo {assignment.psalm_number}
+                        Consultar Salmo {assignment.psalm_number}
                         {verseRangeLabel ? ` (${verseRangeLabel})` : ''} mientras escribes
                       </span>
                       <span>{showQuickPsalm ? 'Ocultar ▲' : 'Ver ▼'}</span>
@@ -909,10 +909,10 @@ export default function SalmoSplitView({
               ) : (
                 <div className="rounded-2xl border border-dashed border-neutral-800 p-8 text-center space-y-2">
                   <p className="text-neutral-200 font-medium text-sm">
-                    Aún no se publica la reflexión de hoy
+                    Aún no se publica la reflexión del Salmo {assignment.psalm_number}
                   </p>
                   <p className="text-xs text-neutral-500">
-                    Hoy le corresponde compartir a{' '}
+                    Le corresponde compartir a{' '}
                     <span className="text-neutral-300 font-semibold">
                       {assignment.member.name}
                     </span>
