@@ -61,27 +61,33 @@ export default function Navbar({
   const isHoy = pathname === '/';
   const isTurnos = pathname === '/turnos';
   const isMisSalmos = pathname === '/mis-salmos';
+  const isArbol = pathname === '/arbol';
 
   return (
     <>
       {/* ENCABEZADO SUPERIOR */}
       <header className="h-14 md:h-16 border-b border-neutral-800 bg-neutral-950 sticky top-0 z-40 px-3 sm:px-8 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-6 shrink-0">
+        <div className="flex items-center gap-4 lg:gap-6 shrink-0">
           <Link
             href="/"
-            className="font-bold tracking-tight text-white flex items-center gap-2 py-2"
+            className="flex items-center gap-2 py-1.5"
           >
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
-            <span>
-              Salmos<span className="text-neutral-500 font-normal">LGC</span>
+            <span className="flex flex-col leading-none">
+              <span className="font-bold tracking-tight text-white leading-tight whitespace-nowrap">
+                Salmos<span className="text-neutral-500 font-normal">LGC</span>
+              </span>
+              <span className="text-[9px] font-normal tracking-wide text-neutral-500 leading-none mt-0.5 whitespace-nowrap">
+                Made by bili
+              </span>
             </span>
           </Link>
 
           {/* Enlaces en escritorio */}
-          <nav className="hidden md:flex items-center gap-1.5 text-sm">
+          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5 text-sm">
             <Link
               href="/"
-              className={`px-3 py-2 rounded-xl font-medium transition-colors ${
+              className={`px-3 py-2 rounded-xl font-medium whitespace-nowrap transition-colors ${
                 isHoy
                   ? 'bg-neutral-900 text-emerald-400'
                   : 'text-neutral-400 hover:text-white'
@@ -91,7 +97,7 @@ export default function Navbar({
             </Link>
             <Link
               href="/mis-salmos"
-              className={`px-3 py-2 rounded-xl font-medium transition-colors ${
+              className={`px-3 py-2 rounded-xl font-medium whitespace-nowrap transition-colors ${
                 isMisSalmos
                   ? 'bg-neutral-900 text-emerald-400'
                   : 'text-neutral-400 hover:text-white'
@@ -101,13 +107,23 @@ export default function Navbar({
             </Link>
             <Link
               href="/turnos"
-              className={`px-3 py-2 rounded-xl font-medium transition-colors ${
+              className={`px-3 py-2 rounded-xl font-medium whitespace-nowrap transition-colors ${
                 isTurnos
                   ? 'bg-neutral-900 text-emerald-400'
                   : 'text-neutral-400 hover:text-white'
               }`}
             >
               Turnos
+            </Link>
+            <Link
+              href="/arbol"
+              className={`px-3 py-2 rounded-xl font-medium whitespace-nowrap transition-colors ${
+                isArbol
+                  ? 'bg-neutral-900 text-emerald-400'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+            >
+              Mi Árbol
             </Link>
           </nav>
         </div>
@@ -119,7 +135,7 @@ export default function Navbar({
               aria-label="Seleccionar día"
               value={selectedDate || dayOptions[0]?.assigned_date || ''}
               onChange={(e) => handleDayChange(e.target.value)}
-              className="w-full max-w-[230px] md:max-w-[250px] min-h-9 rounded-xl bg-neutral-900 border border-neutral-800 px-3 py-1.5 text-base md:text-xs text-neutral-200 focus:outline-none focus:border-emerald-500 truncate cursor-pointer"
+              className="w-full max-w-[230px] md:max-w-[210px] lg:max-w-[250px] min-h-9 rounded-xl bg-neutral-900 border border-neutral-800 px-3 py-1.5 text-base md:text-xs text-neutral-200 focus:outline-none focus:border-emerald-500 truncate cursor-pointer"
             >
               {dayOptions.map((d) => (
                 <option key={d.assigned_date} value={d.assigned_date}>
@@ -135,7 +151,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setAccountOpen(true)}
-                className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 cursor-pointer"
+                className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 cursor-pointer shrink-0"
               >
                 <span
                   className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-neutral-950 shrink-0"
@@ -151,7 +167,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setGateOpen(true)}
-                className="min-h-9 text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-500 text-neutral-950 cursor-pointer"
+                className="min-h-9 text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-500 text-neutral-950 cursor-pointer shrink-0 whitespace-nowrap"
               >
                 ¿Quién eres?
               </button>
@@ -166,12 +182,12 @@ export default function Navbar({
       {/* BARRA DE NAVEGACIÓN INFERIOR EN CELULAR */}
       <nav
         aria-label="Navegación principal móvil"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-neutral-950/95 backdrop-blur-md border-t border-neutral-800 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-neutral-950/95 backdrop-blur-md border-t border-neutral-800 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
-        <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
           <Link
             href="/"
-            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold whitespace-nowrap ${
               isHoy ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-400'
             }`}
           >
@@ -183,7 +199,7 @@ export default function Navbar({
 
           <Link
             href="/mis-salmos"
-            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold whitespace-nowrap ${
               isMisSalmos ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-400'
             }`}
           >
@@ -195,7 +211,7 @@ export default function Navbar({
 
           <Link
             href="/turnos"
-            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold whitespace-nowrap ${
               isTurnos ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-400'
             }`}
           >
@@ -205,10 +221,26 @@ export default function Navbar({
             <span>Turnos</span>
           </Link>
 
+          <Link
+            href="/arbol"
+            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold whitespace-nowrap ${
+              isArbol ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-400'
+            }`}
+          >
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 14C8.2 14 5.5 11.8 5.5 8.8C5.5 6.6 7 4.9 9 4.5C9.6 3.2 10.7 2.5 12 2.5C13.3 2.5 14.4 3.2 15 4.5C17 4.9 18.5 6.6 18.5 8.8C18.5 11.8 15.8 14 12 14ZM12 14v7m-4 0h8"
+              />
+            </svg>
+            <span>Mi Árbol</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => (currentUser ? setAccountOpen(true) : setGateOpen(true))}
-            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-semibold cursor-pointer ${
+            className={`min-h-12 rounded-xl flex flex-col items-center justify-center gap-1 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
               accountOpen ? 'text-emerald-400 bg-emerald-500/10' : 'text-neutral-400'
             }`}
           >
@@ -220,7 +252,7 @@ export default function Navbar({
                 >
                   {currentUser.name[0].toUpperCase()}
                 </span>
-                <span className="truncate max-w-[72px] text-neutral-200">
+                <span className="truncate max-w-[60px] text-neutral-200">
                   {currentUser.name}
                 </span>
               </>
