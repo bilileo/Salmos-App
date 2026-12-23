@@ -1,14 +1,10 @@
 import { NextResponse } from 'next/server';
-import { notifyDailyTurn } from '@/lib/push';
-
-function getTodayTijuana(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Tijuana',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
+import {
+  CronSlot,
+  getNowInTijuana,
+  isValidCronSlot,
+  runScheduledNotifications,
+} from '@/lib/push';
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
@@ -18,8 +14,29 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   }
 
-  const todayStr = getTodayTijuana();
-  const result = await notifyDailyTurn(todayStr);
+  const { searchParams } = new URL(request.url);
+  const slotParam = searchParams.get('slot');
+  const force = searchParams.get('force') === '1';
 
-  return NextResponse.json({ ok: true, date: todayStr, ...result });
+  let requestedSlot: CronSlot | 'all' | undefined;
+  if (slotParam === 'all') {
+    requestedSlot = 'all';
+  } else if (slotParam && isValidCronSlot(slotParam)) {
+    requestedSlot = slotParam;
+  } else if (slotParam) {
+    return NextResponse.json(
+      { error: `Slot inválido: ${slotParam}` },
+      { status: 400 }
+    );
+  }
+
+  const { dateStr, hour } = getNowInTijuana();
+  const result = await runScheduledNotifications({
+    dateStr,
+    hour,
+    requestedSlot,
+    force,
+  });
+
+  return NextResponse.json({ ok: true, date: dateStr, ...result });
 }
